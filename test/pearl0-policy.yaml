@@ -1,0 +1,16 @@
+# pearl0 pre-flight policy, reviewed like code. Flags on the command line override it.
+version: 1
+limits:
+  max_blast: 2              # no single component may take down more than 2 others
+protect:
+  services: [checkoutservice]
+  operations: []
+allow: [frontend]           # the entry point is allowed to take everything down, by design
+fault_kind: crash
+owners:
+  productcatalogservice: team-catalog
+  currencyservice: team-payments
+  checkoutservice: team-checkout
+severity:
+  core-envelope: warn
+  single-replica: warn

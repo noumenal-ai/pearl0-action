@@ -1,0 +1,73 @@
+PEARL0 END USER LICENSE AGREEMENT (EVALUATION AND SUBSCRIPTION)
+Version 1.0, October 2026
+
+This agreement is between Noumenal ("Noumenal", "we") and the person or organisation
+that installs or runs the pearl0 binary ("you"). By installing or running pearl0 you
+accept it. If you do not accept it, do not install or run pearl0.
+
+1. What is licensed. "pearl0" means the compiled pearl0 binary, the embedded local user
+   interface, the sample graphs, and any update we deliver. The source files in the
+   "adapters" directory are licensed separately under the Apache License 2.0 and are not
+   subject to this agreement.
+
+2. Evaluation licence. Without a licence file, pearl0 runs in evaluation mode. We grant you
+   a non-exclusive, non-transferable, revocable licence to run pearl0 in evaluation mode on
+   systems you own or administer, for the purpose of evaluating it, for as long as this
+   agreement is in force.
+
+3. Subscription licence. If you hold a valid signed licence file (pearl0.lic) issued by
+   Noumenal, we grant you, for its term and within its stated limits (licensee, number of
+   components, enabled features), a non-exclusive, non-transferable licence to run pearl0
+   on systems you own or administer, for your internal business purposes. A licence file
+   is issued under a separate order form or subscription agreement, which governs fees,
+   term, support and renewal.
+
+4. Restrictions. You may not: (a) copy pearl0 except for backup and deployment within
+   your organisation; (b) sell, rent, lease, sublicense, host for third parties, or
+   distribute pearl0; (c) reverse engineer, decompile, disassemble or otherwise attempt to
+   derive the source code, models, algorithms or data of pearl0 except to the extent that
+   applicable law expressly permits despite this restriction; (d) remove or alter any
+   notice; (e) circumvent, remove or alter the licence file verification, the evaluation
+   limits, or any other technical restriction; (f) use pearl0 to build a product that
+   competes with it; (g) publish benchmark results of pearl0 without naming the version,
+   the configuration and the input graph.
+
+5. Your data. pearl0 runs entirely on your machines. It opens no network connection and
+   transmits nothing to Noumenal. You keep all rights in your telemetry and in every
+   graph, report and artifact pearl0 produces from it. We receive nothing unless you
+   send it to us.
+
+6. Ownership. pearl0 is licensed, not sold. Noumenal and its licensors own all right,
+   title and interest in pearl0, including all intellectual property rights. "Pearl0" and
+   "Noumenal" are trademarks of Noumenal; this agreement grants no right to use them
+   except to identify the software.
+
+7. Feedback. If you send us feedback or suggestions, we may use them without obligation.
+
+8. Warranty disclaimer. pearl0 is provided "as is". To the maximum extent permitted by
+   law, Noumenal disclaims all warranties, express or implied, including merchantability,
+   fitness for a particular purpose and non-infringement. In particular, the blast radius
+   pearl0 reports is a bound over the dependency structure present in the telemetry you
+   supply; it does not and cannot see a dependency that is absent from that telemetry.
+   pearl0 is a decision aid; you remain responsible for your systems and for every change
+   you deploy.
+
+9. Limitation of liability. To the maximum extent permitted by law, Noumenal is not
+   liable for any indirect, incidental, special, consequential or punitive damages, or
+   any loss of profits, revenue, data or use, arising out of or related to this agreement
+   or pearl0, however caused. Noumenal's total liability under this agreement is limited
+   to the fees you paid for the licence term in which the claim arose, or, for an
+   evaluation licence, to one hundred US dollars.
+
+10. Term and termination. This agreement lasts until terminated. It terminates
+    automatically if you breach it. A subscription licence ends when the licence file
+    expires or the subscription agreement ends. On termination you must stop using and
+    delete pearl0. Sections 4 to 11 survive.
+
+11. General. This agreement is governed by the law stated in your subscription agreement
+    or, for an evaluation licence, by the laws of England and Wales, with the courts of
+    London having exclusive jurisdiction. It is the entire agreement about pearl0 and
+    replaces any prior understanding. If a part is unenforceable, the rest remains in
+    force. You may not assign it without our written consent.
+
+Contact: legal@noumenal.world

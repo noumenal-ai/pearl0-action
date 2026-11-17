@@ -1,0 +1,15 @@
+# Runs the action on the bundled sample: the change adds a single point of failure, so the gate must fail.
+name: self-test
+on: { push: { branches: [main] }, pull_request: {}, workflow_dispatch: {} }
+permissions: { contents: read }
+jobs:
+  sample-change-is-blocked:
+    strategy: { matrix: { runner: [ubuntu-latest, ubuntu-24.04-arm] } }
+    runs-on: ${{ matrix.runner }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: gate
+        uses: ./
+        continue-on-error: true
+        with: { graph: test/production.p0, before: test/before.yaml, after: test/after.yaml, policy: test/pearl0-policy.yaml, engine: envelope, comment: "false" }
+      - run: test "${{ steps.gate.outputs.result }}" = FAIL && grep -q "new-spof" pearl0-report.md

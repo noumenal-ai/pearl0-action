@@ -1,0 +1,93 @@
+name: "Pearl0 pre-flight gate"
+description: "Fail the pull request when the change widens a blast radius, endangers a protected service or operation, or adds a single point of failure. Runs on the runner; nothing leaves it."
+author: "Noumenal"
+branding: { icon: "shield", color: "blue" }
+inputs:
+  graph:        { description: "The graph production runs today (.p0, refreshed by pearl0 watch or pearl0 import)", required: true }
+  candidate:    { description: "A candidate graph, if an earlier step built one", required: false, default: "" }
+  before:       { description: "Kubernetes manifests before the change", required: false, default: "" }
+  after:        { description: "Kubernetes manifests after the change", required: false, default: "" }
+  add-edges:    { description: "CSV of caller,callee dependencies the change adds", required: false, default: "" }
+  policy:       { description: "pearl0-policy.yaml", required: false, default: "pearl0-policy.yaml" }
+  topology:     { description: "topology.json from pearl0 topology", required: false, default: "" }
+  mechanisms:   { description: "EXPERIMENTAL mechanisms file (enables experimental features for this gate; the Pearl0 core must run as a service container)", required: false, default: "" }
+  engine:       { description: "auto | core | envelope", required: false, default: "auto" }
+  license-file: { description: "Path to pearl0.lic (required: Pearl0 needs a license; keep it in a repository secret and write it to a file in an earlier step)", required: true }
+  version:      { description: "pearl0 release to download. The default is the release this version of the action pins by checksum.", required: false, default: "0.5.1" }
+  download-base: { description: "Base URL of the pearl0 releases, or of your internal mirror of them (holds <version>/pearl0-linux-<arch>, SHA256SUMS and SHA256SUMS.sig)", required: false, default: "https://downloads.noumenal.world/pearl0" }
+  release-keys: { description: "Comma-separated release public keys (hex) the download's signature must verify against. The default is pinned in this action; override only with keys you obtained out of band.", required: false, default: "2b5bb9a928e5aa184cb47bea9a908eda9f2a692072b2eed8ee0fdb074f911b4f" }
+  binary:       { description: "Path to a pearl0 binary already on the runner (vendored or from your internal mirror) instead of downloading one. It must match binary-sha256, or this action's pinned checksum for version.", required: false, default: "" }
+  binary-sha256: { description: "Expected SHA-256 of binary", required: false, default: "" }
+  comment:      { description: "Post the report on the pull request (needs pull-requests: write)", required: false, default: "true" }
+outputs:
+  result: { description: "PASS or FAIL", value: "${{ steps.gate.outputs.result }}" }
+runs:
+  using: "composite"
+  steps:
+    - name: Install pearl0 and verify its signature and checksum
+      shell: bash
+      env:
+        PEARL0_GIVEN: ${{ inputs.binary }}
+        PEARL0_GIVEN_SHA256: ${{ inputs.binary-sha256 }}
+        PEARL0_BASE: ${{ inputs.download-base }}
+        PEARL0_VERSION: ${{ inputs.version }}
+        PEARL0_KEYS: ${{ inputs.release-keys }}
+        ACTION_DIR: ${{ github.action_path }}
+      run: |
+        set -euo pipefail
+        # helper scripts sit next to action.yml in the published action, or in ../ci when vendored from a release
+        H=""; for d in "$ACTION_DIR" "$ACTION_DIR/../ci"; do [ -f "$d/pearl0-gate.sh" ] && { H=$d; break; }; done
+        [ -n "$H" ] || { echo "::error::pearl0-gate.sh not found next to action.yml or in ../ci"; exit 1; }
+        echo "PEARL0_HELPERS=$H" >> "$GITHUB_ENV"
+        case "$(uname -m)" in x86_64) arch=amd64 ;; aarch64|arm64) arch=arm64 ;; *) echo "unsupported runner architecture $(uname -m)"; exit 1 ;; esac
+        name="pearl0-linux-$arch"
+        sha() { sha256sum "$1" | cut -d' ' -f1; }
+        pin=$(awk -v f="$PEARL0_VERSION/$name" '$2 == f {print $1}' "$ACTION_DIR/pins.txt" 2>/dev/null | head -1)
+        dl="$RUNNER_TEMP/pearl0-download"; mkdir -p "$dl"
+        if [ -n "$PEARL0_GIVEN" ]; then
+          want=${PEARL0_GIVEN_SHA256:-$pin}
+          [ -n "$want" ] || { echo "::error::binary given without binary-sha256, and version $PEARL0_VERSION has no pinned checksum in this action; refusing to run an unverified binary"; exit 1; }
+          [ "$(sha "$PEARL0_GIVEN")" = "$want" ] || { echo "::error::$PEARL0_GIVEN does not match the expected SHA-256 $want"; exit 1; }
+          install -m 0755 "$PEARL0_GIVEN" "$RUNNER_TEMP/pearl0"
+        else
+          for f in "$name" SHA256SUMS SHA256SUMS.sig; do curl -fsSL --proto '=https' --retry 3 -o "$dl/$f" "$PEARL0_BASE/$PEARL0_VERSION/$f"; done
+          # the signature over SHA256SUMS must verify against the pinned release keys, the binary must match
+          # SHA256SUMS, and, for a version this action pins, also the checksum shipped inside the action
+          pins=(); [ -f "$ACTION_DIR/pins.txt" ] && { awk -v v="$PEARL0_VERSION/" 'index($2, v) == 1 {sub(v, "", $2); print $1 "  " $2}' "$ACTION_DIR/pins.txt" > "$dl/pins"; pins=(--pins "$dl/pins"); }
+          bash "$H/pearl0-verify-release.sh" --keys "$PEARL0_KEYS" --dir "$dl" --sums "$dl/SHA256SUMS" ${pins[@]+"${pins[@]}"} "$name"
+          install -m 0755 "$dl/$name" "$RUNNER_TEMP/pearl0"
+        fi
+        echo "PEARL0_BIN=$RUNNER_TEMP/pearl0" >> "$GITHUB_ENV"
+        "$RUNNER_TEMP/pearl0" selfcheck
+    - name: Run the gate
+      id: gate
+      shell: bash
+      env:
+        PEARL0_GRAPH: ${{ inputs.graph }}
+        PEARL0_CANDIDATE: ${{ inputs.candidate }}
+        PEARL0_BEFORE: ${{ inputs.before }}
+        PEARL0_AFTER: ${{ inputs.after }}
+        PEARL0_ADD_EDGES: ${{ inputs.add-edges }}
+        PEARL0_POLICY: ${{ inputs.policy }}
+        PEARL0_TOPOLOGY: ${{ inputs.topology }}
+        PEARL0_MECHANISMS: ${{ inputs.mechanisms }}
+        PEARL0_ENGINE: ${{ inputs.engine }}
+        PEARL0_LICENSE: ${{ inputs.license-file }}
+      run: |
+        set +e
+        # composite actions do not enforce required inputs, so check here before anything runs
+        if [ -z "$PEARL0_LICENSE" ] || [ ! -f "$PEARL0_LICENSE" ]; then
+          echo "::error::license-file is required: Pearl0 needs a license file (got '${PEARL0_LICENSE}'). Write it from a repository secret to a file in an earlier step and pass its path. For a time-limited evaluation license or a subscription, write to sales@noumenal.world."
+          echo "result=LICENSE" >> "$GITHUB_OUTPUT"
+          exit 4
+        fi
+        [ -f "$PEARL0_POLICY" ] || PEARL0_POLICY=""
+        bash "$PEARL0_HELPERS/pearl0-gate.sh" > /dev/null; code=$?
+        cat pearl0-report.md >> "$GITHUB_STEP_SUMMARY"
+        if [ $code = 0 ]; then echo "result=PASS" >> "$GITHUB_OUTPUT"; else echo "result=FAIL" >> "$GITHUB_OUTPUT"; fi
+        exit $code
+    - name: Comment on the pull request
+      if: ${{ always() && inputs.comment == 'true' && github.event_name == 'pull_request' }}
+      shell: bash
+      env: { GH_TOKEN: "${{ github.token }}", PR: "${{ github.event.pull_request.number }}" }
+      run: gh pr comment "$PR" --body-file pearl0-report.md --edit-last || gh pr comment "$PR" --body-file pearl0-report.md || true
