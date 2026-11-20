@@ -2,6 +2,7 @@
 version: 1
 limits:
   max_blast: 2              # no single component may take down more than 2 others
+  new_spof_min_blast: 3     # a component the change pushes to 3 or more dependants is a new single point of failure (default: one more than max_blast, or 2 with no limit)
 protect:
   services: [checkoutservice]
   operations: []

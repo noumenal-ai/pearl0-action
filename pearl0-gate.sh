@@ -12,6 +12,9 @@
 #                       "before" (pearl0-cluster.sh live-manifests; the job's service account needs read access)
 #   PEARL0_ADD_EDGES / PEARL0_REMOVE_EDGES   CSV of caller,callee the change adds or removes
 #   PEARL0_ADD_EDGES_CSV    the added dependencies as inline CSV text (for example a pipeline parameter)
+#   PEARL0_EXCLUDE      comma-separated workloads the map leaves out on purpose (a load generator, the telemetry
+#                       pipeline): no component and no dependency to the gate. The list pearl0 discover recorded in
+#                       the map is read from PEARL0_GRAPH without this; set it for a map that carries none.
 #   PEARL0_POLICY       pearl0-policy.yaml (limits, protected services and operations, owners, severities)
 #   PEARL0_TOPOLOGY     topology.json from pearl0 topology
 #   PEARL0_MECHANISMS   EXPERIMENTAL mechanisms file; setting it enables experimental features for this gate (pearl0-core must run)
@@ -43,6 +46,7 @@ if [ -z "$cand" ]; then
   [ -n "${PEARL0_BEFORE:-}" ] && args+=(--before "$PEARL0_BEFORE" --after "${PEARL0_AFTER:?PEARL0_AFTER is required with PEARL0_BEFORE}")
   [ -n "${PEARL0_ADD_EDGES:-}" ] && args+=(--add-edges "$PEARL0_ADD_EDGES")
   [ -n "${PEARL0_REMOVE_EDGES:-}" ] && args+=(--remove-edges "$PEARL0_REMOVE_EDGES")
+  [ -n "${PEARL0_EXCLUDE:-}" ] && args+=(--exclude "$PEARL0_EXCLUDE")
   "$BIN" "${args[@]}" > "$OUT/pearl0-change.txt" || exit 1
 fi
 common=(check --graph "$cand" --baseline "$PEARL0_GRAPH" --engine "${PEARL0_ENGINE:-auto}")

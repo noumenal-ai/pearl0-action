@@ -8,12 +8,13 @@ inputs:
   before:       { description: "Kubernetes manifests before the change", required: false, default: "" }
   after:        { description: "Kubernetes manifests after the change", required: false, default: "" }
   add-edges:    { description: "CSV of caller,callee dependencies the change adds", required: false, default: "" }
+  exclude:      { description: "Comma-separated workloads the map leaves out on purpose (a load generator, the telemetry pipeline); the list pearl0 discover recorded in the graph is read without this", required: false, default: "" }
   policy:       { description: "pearl0-policy.yaml", required: false, default: "pearl0-policy.yaml" }
   topology:     { description: "topology.json from pearl0 topology", required: false, default: "" }
   mechanisms:   { description: "EXPERIMENTAL mechanisms file (enables experimental features for this gate; the Pearl0 core must run as a service container)", required: false, default: "" }
   engine:       { description: "auto | core | envelope", required: false, default: "auto" }
   license-file: { description: "Path to pearl0.lic (required: Pearl0 needs a license; keep it in a repository secret and write it to a file in an earlier step)", required: true }
-  version:      { description: "pearl0 release to download. The default is the release this version of the action pins by checksum.", required: false, default: "0.5.1" }
+  version:      { description: "pearl0 release to download. The default is the release this version of the action pins by checksum.", required: false, default: "0.5.2" }
   download-base: { description: "Base URL of the pearl0 releases, or of your internal mirror of them (holds <version>/pearl0-linux-<arch>, SHA256SUMS and SHA256SUMS.sig)", required: false, default: "https://downloads.noumenal.world/pearl0" }
   release-keys: { description: "Comma-separated release public keys (hex) the download's signature must verify against. The default is pinned in this action; override only with keys you obtained out of band.", required: false, default: "2b5bb9a928e5aa184cb47bea9a908eda9f2a692072b2eed8ee0fdb074f911b4f" }
   binary:       { description: "Path to a pearl0 binary already on the runner (vendored or from your internal mirror) instead of downloading one. It must match binary-sha256, or this action's pinned checksum for version.", required: false, default: "" }
@@ -68,6 +69,7 @@ runs:
         PEARL0_BEFORE: ${{ inputs.before }}
         PEARL0_AFTER: ${{ inputs.after }}
         PEARL0_ADD_EDGES: ${{ inputs.add-edges }}
+        PEARL0_EXCLUDE: ${{ inputs.exclude }}
         PEARL0_POLICY: ${{ inputs.policy }}
         PEARL0_TOPOLOGY: ${{ inputs.topology }}
         PEARL0_MECHANISMS: ${{ inputs.mechanisms }}
